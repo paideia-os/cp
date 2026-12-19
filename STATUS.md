@@ -118,3 +118,4 @@ breakdown and cross-repo dependencies.
   sys_exit at their standard Linux syscall numbers (0/1/2/3/60);
   the KIND_PDXFS_TXN begin/commit syscalls remain to land at R42
   substrate expansion.
+- 1.3.1 (paideia-os #2776): `pdxfs_txn_begin(parent_slot, mode)` agrees with syscall-table row 70; the kernel assigns txn ids.

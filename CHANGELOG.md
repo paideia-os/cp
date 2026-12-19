@@ -7,6 +7,10 @@ and every issue it lands, so the release-tag ↔ code-tree ↔ issue-
 graph triangulation the signing pipeline uses at `paideia-as
 release --sign` time is reproducible from this file alone.
 
+## 1.3.1 — 2026-12-19
+
+- `pdxfs_txn_begin` takes `(parent_slot, mode)`, matching paideia-os syscall-table row 70; the kernel assigns the txn id, so `pdxfs_txn_alloc_id` is gone (paideia-os #2776).
+
 ## 1.3.0 — 2026-09-13 (outer TXN wrap + v1.2 planning)
 
 Closes paideia-os/cp#35 (`cp.ENH-011` — outer TXN re-wire against the

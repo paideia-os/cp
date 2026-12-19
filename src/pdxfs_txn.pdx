@@ -14,8 +14,7 @@
 // (R90-XREPO.010 M1-003/M1-004, paideia-os #2111/#2112), the real
 // sysnos are:
 //
-//   70  sys_pdxfs_txn_open(parent_slot, mode, txn_id, wal_off)
-//                                                -> cap_slot | errno
+//   70  sys_pdxfs_txn_open(parent_slot, mode)  -> cap_slot | errno
 //   104 sys_pdxfs_txn_commit(cap_slot)           -> 0 | errno
 //   105 sys_pdxfs_txn_abort(cap_slot)            -> 0 | errno
 //   106 sys_pdxfs_stat_by_inode(ino, out_stat)   -- UNRELATED syscall,
@@ -61,15 +60,11 @@
 //   - No test mnemonic; every zero/sign-check via `cmp reg, 0`.
 //   - No `and rN, imm64` anywhere in this file.
 //   - No 2-op imul.
-//   - Every function <= 4 curried args. pdxfs_txn_begin is the widest
-//     at 4 (parent_slot, mode, txn_id, wal_off); the real 5-arg
+//   - Every function <= 4 curried args. The real 5-arg
 //     sys_pdxfs_undo_write shape is split across pdxfs_txn_bind
 //     (cap_slot, inode_no -- set once per destination file) +
 //     pdxfs_txn_add_write (offset, len, kbuf_ptr -- called once per
 //     block) so no single function exceeds 4 params.
-//   - Arity-4 pdxfs_txn_begin uses the standard SysV-rcx-to-syscall-
-//     r10 shuffle (`mov r10, rcx`) -- same idiom as mv's pdxfs_link /
-//     sys_rename trampolines.
 //   - pdxfs_txn_add_write builds all five real syscall args (cap_slot
 //     + inode_no from the .bss binding, offset/len/kbuf_ptr from its
 //     own 3 curried params) without ever touching rcx, so no shuffle
@@ -94,51 +89,14 @@ module PdxfsTxn = structure {
   pub let mut pdxfs_txn_cap_ctx   : u64 = uninit @align(8)
   pub let mut pdxfs_txn_inode_ctx : u64 = uninit @align(8)
 
-  // -- Monotonic txn_id source. Kernel mint gate refuses txn_id == 0
-  //    (PXT_MINT_BAD_ID), so the counter starts at 1 and every call
-  //    to pdxfs_txn_alloc_id bumps it first. ---------------------------
-  pub let mut pdxfs_txn_next_id : u64 = uninit @align(8)
-
-  // ============================================================================
-  // pdxfs_txn_alloc_id() -> txn_id
-  //
-  // Signature: pdxfs_txn_alloc_id : () -> u64 !{mem} @{}
-  // RAX (output): next non-zero txn_id (monotonic per process lifetime).
-  // ============================================================================
-  pub let pdxfs_txn_alloc_id : () -> u64 !{mem} @{} =
-    fn () -> unsafe {
-      effects: {mem}, capabilities: {},
-      justification: "cp v1.3.0 pdxfs_txn_alloc_id (paideia-os/cp#35). Bumps the module .bss counter and returns the new value; starts effectively at 1 because pdxfs_txn_next_id is zero-initialised .bss and this function increments BEFORE reading. Leaf; r11 scratch for the lea.",
-      block: {
-        lea r11, [rip + pdxfs_txn_next_id];
-        mov rax, [r11];
-        add rax, 1;
-        mov [r11], rax;
-        ret
-      }
-    }
-
-  // ============================================================================
-  // pdxfs_txn_begin(parent_slot, mode, txn_id, wal_off) -> cap_slot_or_errno
-  //
-  // Signature: pdxfs_txn_begin : (u64, u64, u64, u64) -> u64 !{mem, sysreg} @{}
-  // Trampoline for paideia-os sysno 70 (sys_pdxfs_txn_open). Arity 4:
-  // SysV rdi/rsi/rdx/rcx map to the syscall's parent_slot/mode/txn_id/
-  // wal_off, but SYSCALL clobbers rcx as the return-address slot so
-  // arg4 (wal_off) is shuffled into r10 before the trap, matching the
-  // mv pdxfs_link / sys_rename precedent.
-  //
-  // RAX (output): cap_slot in [0, 256) on success; a negative-errno /
-  //   mint-sentinel u64 on failure (PXT_MINT_BAD_PARENT = 0xFFFFEC1D
-  //   most likely today, given the parent_slot=0 stub -- see module
-  //   header). Caller treats ANY negative rax as "no TXN this run".
-  // ============================================================================
-  pub let pdxfs_txn_begin : (u64, u64, u64, u64) -> u64 !{mem, sysreg} @{} =
-    fn (parent_slot: u64) (mode: u64) (txn_id: u64) (wal_off: u64) -> unsafe {
+  // pdxfs_txn_begin(parent_slot, mode) -> cap_slot_or_errno: paideia-os
+  // design/user/syscall-table.md row 70; paideia-os canaries.tsv pins
+  // these bytes to the row's two arguments.
+  pub let pdxfs_txn_begin : (u64, u64) -> u64 !{mem, sysreg} @{} =
+    fn (parent_slot: u64) (mode: u64) -> unsafe {
       effects: {mem, sysreg}, capabilities: {},
-      justification: "cp v1.3.0 pdxfs_txn_begin (paideia-os/cp#35). Trampoline for paideia-os sysno 70 (sys_pdxfs_txn_open_body, R42-PREP-007 #1629). SysV arg1=rdi(parent_slot), arg2=rsi(mode), arg3=rdx(txn_id), arg4=rcx(wal_off) shuffled to r10 before SYSCALL (rcx is the SYSRET return-address slot). Return verbatim: cap_slot in [0,256) success, PXT_MINT_* sentinel (>=0xFFFFEC10) or -ENFILE (-33) on failure. capabilities {} declared empty here (this is a ring-3 trampoline, not the kernel body -- the kernel-side @{cap} effect is the syscall's own posture, invisible to the caller-side effect row). Leaf; sysreg for the SYSCALL clobber (rcx/r11).",
+      justification: "Row 70 takes two arguments, which SysV already leaves in rdi and rsi, so the trampoline only names the sysno.",
       block: {
-        mov r10, rcx;                          // SysV rcx -> syscall r10 (wal_off)
         mov rax, 70;                            // SYS_PDXFS_TXN_OPEN
         syscall;
         ret

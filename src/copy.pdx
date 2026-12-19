@@ -121,8 +121,6 @@
 //         live for the whole function body, unlike r12/rbx).
 //   r14 = fd_src (from open-src through close in every arm).
 //   r15 = fd_dst (from open-dst through close in every arm).
-//   r9  = transient dst inode_no at Step 4.5 only (dead once
-//         pdxfs_txn_bind consumes it; paideia-os/cp#35).
 //   rax = call return / temp
 //   rcx = accumulator scratch (bytes_copied +=)
 //   rdi, rsi, rdx = nested-call arg carriers
@@ -158,13 +156,11 @@
 //   Print::print_err               (buf, len)
 //   Pipe::pipe_emit_copy_record    (bytes_copied,       -- new at v1.2.0
 //                                   src_mode)              (paideia-os/cp#33)
-//   PdxfsTxn::pdxfs_txn_begin      (parent, mode, id,   -- new at v1.3.0
-//                                   wal_off)               (paideia-os/cp#35)
+//   PdxfsTxn::pdxfs_txn_begin      (parent, mode)       -- new at v1.3.0
 //   PdxfsTxn::pdxfs_txn_bind       (cap_slot, inode_no)    (paideia-os/cp#35)
 //   PdxfsTxn::pdxfs_txn_add_write  (offset, len, buf)      (paideia-os/cp#35)
 //   PdxfsTxn::pdxfs_txn_commit     (cap_slot)               (paideia-os/cp#35)
 //   PdxfsTxn::pdxfs_txn_abort      (cap_slot)               (paideia-os/cp#35)
-//   PdxfsTxn::pdxfs_txn_alloc_id   ()                       (paideia-os/cp#35)
 
 module Copy = structure {
 
@@ -709,22 +705,16 @@ module Copy = structure {
         cmp rax, 0;
         jl cp_txn_inactive;
 
-        lea r11, [rip + copy_dst_ino_stat];
-        mov rax, [r11 + 0];                    // ino u64 @ +0
-        mov r9, rax;                           // r9 = dst inode_no (transient)
-
         xor rdi, rdi;                          // parent_slot = PDXFS_TXN_PARENT_STUB (0)
         mov rsi, 2;                            // PXT_MODE_MODIFY
-        call pdxfs_txn_alloc_id;
-        mov rdx, rax;                          // txn_id (non-zero, monotonic)
-        xor rcx, rcx;                          // wal_off = 0
         call pdxfs_txn_begin;
         cmp rax, 0;
         jl cp_txn_inactive;
 
         mov r12, rax;                          // r12 = txn cap_slot
         mov rdi, r12;
-        mov rsi, r9;                           // dst inode_no
+        lea r11, [rip + copy_dst_ino_stat];    // re-read: r9 would not survive the syscall
+        mov rsi, [r11 + 0];                    // dst inode_no (ino u64 @ +0)
         call pdxfs_txn_bind;
         jmp cp_txn_ready;
 
