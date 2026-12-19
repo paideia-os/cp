@@ -1,0 +1,79 @@
+// copy_txn_begin reaches sysno 70 with the root volume's cap as the parent and MODIFY as the mode, and hands
+// back what the syscall answered, a slot or a refusal. Returns 0, or the failing check.
+// host-test: wrap pdxfs_txn_begin
+
+module TestTxnRoot = structure {
+
+  pub let mut _ttr_parent : u64 = uninit @align(8)
+  pub let mut _ttr_mode   : u64 = uninit @align(8)
+  pub let mut _ttr_answer : u64 = uninit @align(8)   // what the stand-in syscall returns
+
+  pub let __wrap_pdxfs_txn_begin : (u64, u64) -> u64 !{mem} @{} =
+    fn (parent_slot: u64) (mode: u64) -> unsafe {
+      effects: {mem}, capabilities: {},
+      justification: "Records row 70's two arguments in place of the syscall.",
+      block: {
+        mov [rip + _ttr_parent], rdi;
+        mov [rip + _ttr_mode], rsi;
+        mov rax, [rip + _ttr_answer];
+        ret
+      }
+    }
+
+  // ttr_run(answer) -> 0 when copy_txn_begin passed the root slot and MODIFY and returned answer, else 1.
+  pub let ttr_run : (u64) -> u64 !{mem} @{} =
+    fn (answer: u64) -> unsafe {
+      effects: {mem}, capabilities: {},
+      justification: "rbx=answer.",
+      block: {
+        push rbx;
+        mov rbx, rdi;
+        mov [rip + _ttr_answer], rdi;
+        xor eax, eax;
+        mov [rip + _ttr_parent], rax;
+        mov [rip + _ttr_mode], rax;
+        call copy_txn_begin;
+        cmp rax, rbx;
+        jne ttr_run_bad;
+        mov rax, [rip + _ttr_parent];
+        cmp rax, 176;                    // PDXFS_TXN_ROOT_VOLUME_SLOT
+        jne ttr_run_bad;
+        mov rax, [rip + _ttr_mode];
+        cmp rax, 2;                      // PXT_MODE_MODIFY
+        jne ttr_run_bad;
+        xor eax, eax;
+        jmp ttr_run_out;
+      ttr_run_bad:
+        mov rax, 1;
+      ttr_run_out:
+        pop rbx;
+        ret
+      }
+    }
+
+  pub let txn_root_case_opened : () -> u64 !{mem} @{} =
+    fn () -> unsafe {
+      effects: {mem}, capabilities: {},
+      justification: "A slot the kernel published comes back as is.",
+      block: {
+        sub rsp, 8;
+        mov rdi, 3;
+        call ttr_run;
+        add rsp, 8;
+        ret
+      }
+    }
+
+  pub let txn_root_case_refused : () -> u64 !{mem} @{} =
+    fn () -> unsafe {
+      effects: {mem}, capabilities: {},
+      justification: "A refusal comes back as is, so Step 4.5 falls back.",
+      block: {
+        sub rsp, 8;
+        mov rdi, 0xFFFFFFFFFFFFFFEE;     // -EXDEV
+        call ttr_run;
+        add rsp, 8;
+        ret
+      }
+    }
+}

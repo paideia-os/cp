@@ -119,3 +119,4 @@ breakdown and cross-repo dependencies.
   the KIND_PDXFS_TXN begin/commit syscalls remain to land at R42
   substrate expansion.
 - 1.3.1 (paideia-os #2776): `pdxfs_txn_begin(parent_slot, mode)` agrees with syscall-table row 70; the kernel assigns txn ids.
+- 1.3.2 (paideia-os #2778): the outer TXN opens from the root volume's cap and stages no undo records. L1: `tests/test_txn_root.pdx`.

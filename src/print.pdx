@@ -37,10 +37,7 @@
 
 module Print = structure {
 
-  // -- Syscall number for sys_write in paideia-os --
-  // Mirrors the dispatch table at src/kernel/core/syscall/dispatch.pdx
-  // (paideia-os): id 1 (write) with fd 1 / 2 fast-pathed to UART.
-  pub let SYSCALL_WRITE : u64 = 1
+  // sys_write's number is Pdxfs::SYSCALL_WRITE; a second definition breaks any link that pulls in both.
 
   // File descriptors. paideia-os init seeds fd 0 (stdin), fd 1
   // (stdout), fd 2 (stderr) at first ring-3 entry. cp inherits these
