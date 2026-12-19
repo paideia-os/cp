@@ -196,20 +196,5 @@ module PdxfsTxn = structure {
       }
     }
 
-  // ============================================================================
-  // pdxfs_txn_status / pdxfs_txn_free -- NOT WIRED
-  //
-  // The dispatch template for this landing asked for status (109) and
-  // free (110) trampolines. No sys_pdxfs_txn_status or sys_pdxfs_txn_
-  // close/free syscall exists in the kernel at this commit (the real
-  // sys_pdxfs_txn_commit_body / _abort_body headers both say row
-  // release + cap-slot clear are "DEFERRED... awaiting a future
-  // sys_pdxfs_txn_close"). Fabricating trampolines against sysnos
-  // 108-110 would either hit dispatch.pdx's unrouted-sysno default
-  // arm (harmless but pointless) or, if a future unrelated syscall
-  // claims one of those numbers first, silently call the wrong
-  // handler. Deferring both, matching this module's "wire only what
-  // is actually landed" discipline. Tracked as follow-up once
-  // sys_pdxfs_txn_close lands kernel-side.
-  // ============================================================================
+  // No close trampoline: a commit or abort that lands frees the row and empties the slot.
 }
