@@ -7,6 +7,10 @@ and every issue it lands, so the release-tag ↔ code-tree ↔ issue-
 graph triangulation the signing pipeline uses at `paideia-as
 release --sign` time is reproducible from this file alone.
 
+## 1.4.0 — 2026-12-19
+
+- CS_PRIVATE: `_init_caps` seeds index 0 with cp's own copy of the root volume (`KSVC_REF | KSVC_ROOT_VOLUME`, paideia-os per-task-cspace step 5), which `PDXFS_TXN_ROOT_VOLUME_SLOT` now names; slot 176 is kernel-held.
+
 ## 1.3.2 — 2026-12-19
 
 - `copy_txn_begin` opens the outer TXN from the root volume's KIND_VOLUME cap (`PDXFS_TXN_ROOT_VOLUME_SLOT`), the parent sysno 70 takes; caps.decl declares `KIND_VOLUME (write, <root>)` in place of `KIND_PDXFS_VOL` (paideia-os #2778).

@@ -552,14 +552,14 @@ module Copy = structure {
       }
     }
 
-  // copy_txn_begin() -> txn cap_slot | -errno: a MODIFY txn on the root volume, through its kernel-held cap.
+  // copy_txn_begin() -> txn cap_slot | -errno: a MODIFY txn on the root volume, through this image's copy of it.
   pub let copy_txn_begin : () -> u64 !{mem, sysreg} @{} =
     fn () -> unsafe {
       effects: {mem, sysreg}, capabilities: {},
       justification: "Every copy lands on the volume the kernel journals txns into, so the root's cap is the parent (paideia-os design/kernel/pdxfs-syscalls.md §4).",
       block: {
         sub rsp, 8;
-        mov rdi, 176;                    // PdxfsTxn::PDXFS_TXN_ROOT_VOLUME_SLOT
+        mov rdi, PDXFS_TXN_ROOT_VOLUME_SLOT;
         mov rsi, 2;                      // PXT_MODE_MODIFY
         call pdxfs_txn_begin;
         add rsp, 8;

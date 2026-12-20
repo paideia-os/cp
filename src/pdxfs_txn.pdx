@@ -37,7 +37,7 @@
 // -----------
 // The txn's parent is a KIND_VOLUME cap with R_VOL_WRITE on the volume txn
 // records journal into (paideia-os design/kernel/pdxfs-syscalls.md §4):
-// the root's kernel-held cap, PDXFS_TXN_ROOT_VOLUME_SLOT. No syscall maps a
+// cp's copy of the root's cap, PDXFS_TXN_ROOT_VOLUME_SLOT. No syscall maps a
 // path to its volume's cap yet, so cp names the root rather than the dst's mount.
 //
 // Cross-module externs consumed: none (leaf module).
@@ -69,8 +69,14 @@ module PdxfsTxn = structure {
   pub let PXT_MODE_MODIFY : u64 = 2
   pub let PXT_MODE_DELETE : u64 = 3
 
-  // paideia-os MBOT_ROOT_VOLUME_CAP_SLOT: the boot root volume's kernel-held cap, which any task may name.
-  pub let PDXFS_TXN_ROOT_VOLUME_SLOT : u64 = 176
+  // CS_PRIVATE (header byte +2): index 0 is cp's own copy of the root volume, KSVC_REF | KSVC_ROOT_VOLUME
+  // (paideia-os ksvc.pdx), R_VOL_ALL.
+  pub let _init_caps_count : u64 = 0x10001
+  pub let _init_caps : [u64; 2] = [
+    0x0000043B01A00000,
+    0x8000000000000000
+  ]
+  pub let PDXFS_TXN_ROOT_VOLUME_SLOT : u64 = 0
 
   // -- Per-file binding state (set once via pdxfs_txn_bind, read by
   //    every subsequent pdxfs_txn_add_write in the same copy loop) --

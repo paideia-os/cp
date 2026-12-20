@@ -36,7 +36,8 @@ module TestTxnRoot = structure {
         cmp rax, rbx;
         jne ttr_run_bad;
         mov rax, [rip + _ttr_parent];
-        cmp rax, 176;                    // PDXFS_TXN_ROOT_VOLUME_SLOT
+        mov r10, PDXFS_TXN_ROOT_VOLUME_SLOT;
+        cmp rax, r10;
         jne ttr_run_bad;
         mov rax, [rip + _ttr_mode];
         cmp rax, 2;                      // PXT_MODE_MODIFY
