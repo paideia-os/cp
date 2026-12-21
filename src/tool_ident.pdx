@@ -67,6 +67,6 @@ module ToolIdent = structure {
   // basename regression test). Keep this literal in lockstep with
   // manifest.pdxproj `version` and manifest.pdxsig `version`.
   // ============================================================================
-  pub let PDX_TOOL_VERSION : [u8; 6] = "1.2.0\0"
+  pub let PDX_TOOL_VERSION : [u8; 6] = "1.5.0\0"
 
 }

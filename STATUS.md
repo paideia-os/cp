@@ -121,3 +121,4 @@ breakdown and cross-repo dependencies.
 - 1.3.1 (paideia-os #2776): `pdxfs_txn_begin(parent_slot, mode)` agrees with syscall-table row 70; the kernel assigns txn ids.
 - 1.3.2 (paideia-os #2778): the outer TXN opens from the root volume's cap and stages no undo records. L1: `tests/test_txn_root.pdx`.
 - 1.4.0 (paideia-os per-task-cspace step 5): CS_PRIVATE; the TXN parent is index 0, cp's own copy of the root volume (`KSVC_REF`).
+- 1.5.0 (paideia-os#2814): syscall numbers from `KernelIface`.

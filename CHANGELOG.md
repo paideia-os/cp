@@ -7,6 +7,10 @@ and every issue it lands, so the release-tag ↔ code-tree ↔ issue-
 graph triangulation the signing pipeline uses at `paideia-as
 release --sign` time is reproducible from this file alone.
 
+## 1.5.0 — 2026-12-20
+
+- Syscall numbers come from paideia-os's `KernelIface`; the `SYSCALL_*` copies and raw sysnos are gone, `tests/dst_basename_smoke.pdx`'s included (paideia-os#2814). A link of cp needs `kernel_iface.o`. `PDX_TOOL_VERSION` is back in step with the manifests.
+
 ## 1.4.0 — 2026-12-19
 
 - CS_PRIVATE: `_init_caps` seeds index 0 with cp's own copy of the root volume (`KSVC_REF | KSVC_ROOT_VOLUME`, paideia-os per-task-cspace step 5), which `PDXFS_TXN_ROOT_VOLUME_SLOT` now names; slot 176 is kernel-held.

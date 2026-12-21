@@ -11,7 +11,7 @@
 //   print_err(buf_ptr, len)   — write to fd 2 (stderr)
 //
 // Both are thin: they set rdi=fd, shift caller's (buf_ptr, len) into
-// syscall positions, load rax=1 (SYSCALL_WRITE), and syscall. The
+// syscall positions, load rax=SYS_WRITE, and syscall. The
 // paideia-os dispatch (src/kernel/core/syscall/dispatch.pdx L258)
 // fast-paths fd 1 / fd 2 to the UART driver, which is what M1 needs
 // for the diagnostic messages before any real console driver arrives.
@@ -36,8 +36,6 @@
 //     the kernel dispatch handles that correctly.
 
 module Print = structure {
-
-  // sys_write's number is Pdxfs::SYSCALL_WRITE; a second definition breaks any link that pulls in both.
 
   // File descriptors. paideia-os init seeds fd 0 (stdin), fd 1
   // (stdout), fd 2 (stderr) at first ring-3 entry. cp inherits these
@@ -74,7 +72,7 @@ module Print = structure {
         mov rdx, rsi;                       // syscall arg 3 = len
         mov rsi, rdi;                       // syscall arg 2 = buf_ptr
         mov rdi, 1;                         // syscall arg 1 = FD_STDOUT
-        mov rax, 1;                         // SYSCALL_WRITE
+        mov rax, SYS_WRITE;
         syscall;
         ret
       }
@@ -104,7 +102,7 @@ module Print = structure {
         mov rdx, rsi;                       // syscall arg 3 = len
         mov rsi, rdi;                       // syscall arg 2 = buf_ptr
         mov rdi, 2;                         // syscall arg 1 = FD_STDERR
-        mov rax, 1;                         // SYSCALL_WRITE
+        mov rax, SYS_WRITE;
         syscall;
         ret
       }

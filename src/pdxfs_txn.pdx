@@ -91,7 +91,7 @@ module PdxfsTxn = structure {
       effects: {mem, sysreg}, capabilities: {},
       justification: "Row 70 takes two arguments, which SysV already leaves in rdi and rsi, so the trampoline only names the sysno.",
       block: {
-        mov rax, 70;                            // SYS_PDXFS_TXN_OPEN
+        mov rax, SYS_PDXFS_TXN_OPEN;
         syscall;
         ret
       }
@@ -159,7 +159,7 @@ module PdxfsTxn = structure {
         mov rdi, [r11];                         // rdi = cap_slot (final arg1)
         lea r11, [rip + pdxfs_txn_inode_ctx];
         mov rsi, [r11];                         // rsi = inode_no (final arg2)
-        mov rax, 107;                           // SYS_PDXFS_UNDO_WRITE
+        mov rax, SYS_PDXFS_UNDO_WRITE;
         syscall;
         ret
       }
@@ -178,7 +178,7 @@ module PdxfsTxn = structure {
       effects: {mem, sysreg}, capabilities: {},
       justification: "cp v1.3.0 pdxfs_txn_commit (paideia-os/cp#35). Trampoline for paideia-os sysno 104 (sys_pdxfs_txn_commit_body, R90-XREPO.010.M1-003 #2111). Arity 1, no register shuffle. Return verbatim. Leaf; sysreg for the SYSCALL clobber.",
       block: {
-        mov rax, 104;                           // SYS_PDXFS_TXN_COMMIT
+        mov rax, SYS_PDXFS_TXN_COMMIT;
         syscall;
         ret
       }
@@ -196,7 +196,7 @@ module PdxfsTxn = structure {
       effects: {mem, sysreg}, capabilities: {},
       justification: "cp v1.3.0 pdxfs_txn_abort (paideia-os/cp#35). Trampoline for paideia-os sysno 105 (sys_pdxfs_txn_abort_body, R90-XREPO.010.M1-003 #2111 + M1-004 #2112 undo-replay extension). Arity 1, no register shuffle. Return verbatim. Called from every copy_bytes_only error branch reached after a successful pdxfs_txn_begin (read/write/short-write failures). Leaf; sysreg for the SYSCALL clobber.",
       block: {
-        mov rax, 105;                           // SYS_PDXFS_TXN_ABORT
+        mov rax, SYS_PDXFS_TXN_ABORT;
         syscall;
         ret
       }

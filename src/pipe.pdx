@@ -84,10 +84,6 @@
 
 module Pipe = structure {
 
-  // -- Syscall id ------------------------------------------------------
-  // R107-M0-001 (paideia-os #2350). Mirrors dispatch.pdx L824.
-  pub let SYSCALL_SEMANTIC_SEND : u64 = 115
-
   // -- Record shape constants -----------------------------------------
   // Record length (24 bytes) is well below the sysno-115 cap (240) and
   // fits three u64 fields aligned. len must not be 0 and must not
@@ -162,7 +158,7 @@ module Pipe = structure {
         mov rdi, 0x436F707952656301;           // COPY_RECORD_SCHEMA (movabs)
         lea rsi, [rip + pipe_record_buf];
         mov rdx, 24;                           // COPY_RECORD_LEN
-        mov rax, 115;                          // SYSCALL_SEMANTIC_SEND
+        mov rax, SYS_SEMANTIC_SEND;
         syscall;
 
         // Return value verbatim; the caller discards it.

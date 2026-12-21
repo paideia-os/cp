@@ -136,19 +136,19 @@ module DstBasenameSmoke = structure {
         // ---- Best-effort cleanup: sys_unlink both scratch paths ---------
         lea rdi, [rip + cp_test_abs_src];
         mov rsi, 255;                          // path_len_hint (walker cap)
-        mov rax, 81;                           // sys_unlink
+        mov rax, SYS_UNLINK;
         syscall;
 
         lea rdi, [rip + cp_test_abs_dst];
         mov rsi, 255;
-        mov rax, 81;
+        mov rax, SYS_UNLINK;
         syscall;
 
         // ---- Create source: sys_open(path, 0xC1, 0x1A4) -----------------
         lea rdi, [rip + cp_test_abs_src];
         mov rsi, 0xC1;                         // O_WRONLY|O_CREAT|O_TRUNC
         mov rdx, 0x1A4;                        // mode 0644
-        mov rax, 2;                            // sys_open
+        mov rax, SYS_OPEN;
         syscall;
         cmp rax, 0;
         jl cp_test_fail_phase1;
@@ -159,14 +159,14 @@ module DstBasenameSmoke = structure {
         mov rdi, rbx;
         lea rsi, [rip + cp_test_payload];
         mov rdx, 5;
-        mov rax, 1;                            // sys_write
+        mov rax, SYS_WRITE;
         syscall;
         cmp rax, 0;
         jl cp_test_fail_phase1;
 
         // ---- sys_close(fd) ----------------------------------------------
         mov rdi, rbx;
-        mov rax, 3;                            // sys_close
+        mov rax, SYS_CLOSE;
         syscall;
         cmp rax, 0;
         jl cp_test_fail_phase1;
@@ -181,7 +181,7 @@ module DstBasenameSmoke = structure {
         // rdx=a1=path_len).
         lea rdi, [rip + cp_test_cwd];
         mov rsi, 255;
-        mov rax, 85;                           // sys_chdir
+        mov rax, SYS_CHDIR;
         syscall;
         cmp rax, 0;
         jl cp_test_fail_phase1;
@@ -204,7 +204,7 @@ module DstBasenameSmoke = structure {
         lea rdi, [rip + cp_test_abs_dst];
         mov rsi, 255;                          // path_len_hint
         lea rdx, [rip + cp_test_statbuf];
-        mov rax, 77;                           // sys_stat
+        mov rax, SYS_STAT;
         syscall;
         cmp rax, 0;
         jne cp_test_fail_phase3;
